@@ -135,6 +135,27 @@ async function readImage(url,t){
  const j=await r.json();if(!r.ok)throw new Error(j.error&&j.error.message||'Lỗi API');
  return JSON.parse(j.content.map(c=>c.text||'').join('').replace(/```json|```/g,'').trim())}
 
+/* ---------- đọc chữ miễn phí trên máy (OCR) ---------- */
+const OCR_SRC='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+function loadScript(src){return new Promise((ok,no)=>{if(window.Tesseract)return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('không tải được thư viện đọc chữ, hãy kiểm tra mạng'));document.head.appendChild(s)})}
+async function ocrImage(url,t){await loadScript(OCR_SRC);
+ const r=await Tesseract.recognize(url,'vie',{logger:m=>{const a=$('#ai');if(a&&D&&m.status==='recognizing text')a.textContent='Đang đọc chữ trên ảnh… '+Math.round(m.progress*100)+'%'}});
+ return ocrParse(r.data.text,t)}
+function ocrParse(text,t){
+ const lines=text.split('\n').map(s=>s.trim()).filter(Boolean),out={amount:0,date:'',note:'',label:null};
+ const nums=s=>(s.match(/\d{1,3}(?:[.,]\d{3})+|\d{4,}/g)||[]).map(x=>+x.replace(/[.,]/g,'')).filter(v=>v>=1000&&v<1e10);
+ const key=/tong|thanh toan|thanh tien|total|so tien|amount|can thu/,skip=/khach|thua|thoi|giam|tien mat|vat|thue/;
+ let best=0;lines.forEach(l=>{const n=strip(l);if(key.test(n)&&!skip.test(n))nums(l).forEach(v=>{if(v>best)best=v})});
+ if(!best){const cur=/(\d{1,3}(?:[.,]\d{3})+)\s*(?:đ|vnd|vnđ|d\b)/gi;let m;while(m=cur.exec(text)){const v=+m[1].replace(/[.,]/g,'');if(v>best)best=v}}
+ if(!best)nums(text).forEach(v=>{if(v>best)best=v});
+ out.amount=best;
+ const now=Date.now();let m,re=/(\d{1,2})\s*[\/\-.]\s*(\d{1,2})\s*[\/\-.]\s*(\d{4})/g;
+ while(m=re.exec(text)){const d=+m[1],mo=+m[2],y=+m[3];if(y>2000&&y<2100&&mo>=1&&mo<=12&&d>=1&&d<=31&&new Date(y,mo-1,d)<=now+864e5){out.date=y+'-'+pad(mo)+'-'+pad(d);break}}
+ if(!out.date&&(m=text.match(/(\d{4})-(\d{2})-(\d{2})/)))out.date=m[0];
+ const first=lines.find(l=>(l.match(/\p{L}/gu)||[]).length>=4);if(first)out.note=first.replace(/[^\p{L}\p{N}\s.&'-]/gu,'').trim().slice(0,40);
+ const n=strip(text);S.labels[t].forEach(l=>{if(strip(l)&&n.includes(strip(l)))out.label=l});
+ return out}
+
 /* ---------- giao diện ---------- */
 function render(){
  $('#ttl').textContent={in:'Thu',out:'Chi',stats:'Thống kê',wallet:'Ví tiền'}[tab];
@@ -189,7 +210,7 @@ function openSettings(){
  const tags=t=>S.labels[t].map(l=>'<span class="tag">'+esc(l)+'<button data-act="dellabel" data-t="'+t+'" data-v="'+esc(l)+'" aria-label="Xóa nhãn '+esc(l)+'">✕</button></span>').join('')||'<span class="hint">Chưa có</span>';
  $('#sheet').innerHTML='<div class="bk" data-act="close"></div><div class="pn"><div class="hd"><b>Cài đặt</b><button class="x" data-act="close" aria-label="Đóng">✕</button></div>'
  +'<div class="lb">Nhãn chi</div>'+tags('out')+'<div class="lb">Nhãn thu</div>'+tags('in')
- +'<label>Khóa API Anthropic (để đọc ảnh hóa đơn)<input id="s_key" type="password" autocomplete="off" value="'+esc(S.apiKey)+'" placeholder="sk-ant-..."></label><div class="hint">Khóa chỉ lưu trên máy này và được gửi thẳng tới Anthropic khi bạn đính kèm ảnh.</div>'
+ +'<label>Khóa API Anthropic (không bắt buộc)<input id="s_key" type="password" autocomplete="off" value="'+esc(S.apiKey)+'" placeholder="sk-ant-..."></label><div class="hint">Mặc định app tự đọc ảnh miễn phí ngay trên máy. Nếu dán khóa, app sẽ dùng Claude để đọc ảnh chính xác hơn (có tính phí). Khóa chỉ lưu trên máy này.</div>'
  +'<div class="act"><button class="pri wide" data-act="export">Tải bản sao lưu</button></div></div>';$('#sheet').classList.add('open')}
 
 /* ---------- sự kiện ---------- */
@@ -223,16 +244,15 @@ document.addEventListener('input',e=>{if(e.target.id==='f_amt'||e.target.id==='w
 document.addEventListener('change',async e=>{
  if(e.target.id==='s_key'){S.apiKey=e.target.value.trim();save();toast('Đã lưu khóa API')}
  if(e.target.id==='file'&&e.target.files[0]){const f=e.target.files[0];e.target.value='';
-  try{const big=await resize(f,1024,.7),small=await resize(f,480,.6);
+  try{const big=await resize(f,S.apiKey?1024:1600,S.apiKey?.7:.85),small=await resize(f,480,.6);
    const d={type:tab,amount:0,date:iso(new Date()),label:'',wallet:S.wallets[0].id,note:'',img:small};openSheet(d);
-   if(!S.apiKey){$('#ai').textContent='Chưa có khóa API nên chưa tự đọc được ảnh. Bạn nhập tay, hoặc thêm khóa ở nút cài đặt.';return}
-   $('#ai').textContent='Đang đọc ảnh…';
-   try{const r=await readImage(big,d.type);if(D!==d)return;
+   $('#ai').textContent=S.apiKey?'Đang đọc ảnh…':'Đang đọc chữ trên ảnh (lần đầu có thể mất vài chục giây)…';
+   try{const r=S.apiKey?await readImage(big,d.type):await ocrImage(big,d.type);if(D!==d)return;
     if(r.amount)$('#f_amt').value=Math.round(r.amount).toLocaleString('vi-VN');
     if(/^\d{4}-\d\d-\d\d$/.test(r.date||''))$('#f_date').value=r.date;
     if(r.note)$('#f_note').value=r.note;
     if(r.label&&S.labels[d.type].includes(r.label)){D.label=r.label;$('#chips').innerHTML=chipsHTML()}
-    $('#ai').textContent='Đã điền từ ảnh. Bạn kiểm tra lại rồi bấm Lưu.'}
+    $('#ai').textContent=r.amount?'Đã điền từ ảnh. Bạn kiểm tra kỹ số tiền và ngày rồi bấm Lưu.':'Chưa tìm thấy số tiền trong ảnh. Bạn nhập tay nhé.'}
    catch(err){if(D===d)$('#ai').textContent='Không đọc được ảnh: '+err.message+'. Bạn nhập tay nhé.'}
   }catch(err){toast('Không mở được ảnh')}}});
 render();
