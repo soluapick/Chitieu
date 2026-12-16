@@ -139,19 +139,23 @@ async function readImage(url,t){
 const OCR_SRC='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
 function loadScript(src){return new Promise((ok,no)=>{if(window.Tesseract)return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('không tải được thư viện đọc chữ, hãy kiểm tra mạng'));document.head.appendChild(s)})}
 async function ocrImage(url,t){await loadScript(OCR_SRC);
- const r=await Tesseract.recognize(url,'vie',{logger:m=>{const a=$('#ai');if(a&&D&&m.status==='recognizing text')a.textContent='Đang đọc chữ trên ảnh… '+Math.round(m.progress*100)+'%'}});
+ const run=Tesseract.recognize(url,'vie',{logger:m=>{const a=$('#ai');if(a&&D&&m.status==='recognizing text')a.textContent='Đang đọc chữ trên ảnh… '+Math.round(m.progress*100)+'%'}});
+ const r=await Promise.race([run,new Promise((_,no)=>setTimeout(()=>no(new Error('đọc quá lâu, hãy thử ảnh rõ hơn')),120000))]);
  return ocrParse(r.data.text,t)}
 function ocrParse(text,t){
  const lines=text.split('\n').map(s=>s.trim()).filter(Boolean),out={amount:0,date:'',note:'',label:null};
- const nums=s=>(s.match(/\d{1,3}(?:[.,]\d{3})+|\d{4,}/g)||[]).map(x=>+x.replace(/[.,]/g,'')).filter(v=>v>=1000&&v<1e10);
+ const nums=(s,sp)=>(s.match(sp?/\d{1,3}(?:[ .,]\d{3})+|\d{4,}/g:/\d{1,3}(?:[.,]\d{3})+|\d{4,}/g)||[]).map(x=>+x.replace(/[ .,]/g,'')).filter(v=>v>=1000&&v<1e10);
  const key=/tong|thanh toan|thanh tien|total|so tien|amount|can thu/,skip=/khach|thua|thoi|giam|tien mat|vat|thue/;
- let best=0;lines.forEach(l=>{const n=strip(l);if(key.test(n)&&!skip.test(n))nums(l).forEach(v=>{if(v>best)best=v})});
+ let best=0;lines.forEach(l=>{const n=strip(l);if(key.test(n)&&!skip.test(n))nums(l,true).forEach(v=>{if(v>best)best=v})});
  if(!best){const cur=/(\d{1,3}(?:[.,]\d{3})+)\s*(?:đ|vnd|vnđ|d\b)/gi;let m;while(m=cur.exec(text)){const v=+m[1].replace(/[.,]/g,'');if(v>best)best=v}}
  if(!best)nums(text).forEach(v=>{if(v>best)best=v});
  out.amount=best;
- const now=Date.now();let m,re=/(\d{1,2})\s*[\/\-.]\s*(\d{1,2})\s*[\/\-.]\s*(\d{4})/g;
- while(m=re.exec(text)){const d=+m[1],mo=+m[2],y=+m[3];if(y>2000&&y<2100&&mo>=1&&mo<=12&&d>=1&&d<=31&&new Date(y,mo-1,d)<=now+864e5){out.date=y+'-'+pad(mo)+'-'+pad(d);break}}
- if(!out.date&&(m=text.match(/(\d{4})-(\d{2})-(\d{2})/)))out.date=m[0];
+ const now=Date.now();let m;
+ const ok=(d,mo,y)=>{if(y<100)y+=2000;return y>2000&&y<2100&&mo>=1&&mo<=12&&d>=1&&d<=31&&new Date(y,mo-1,d)<=now+864e5?y+'-'+pad(mo)+'-'+pad(d):''};
+ const re=/(\d{1,2})\s*[\/\-.]\s*(\d{1,2})\s*[\/\-.]\s*(\d{4}|\d{2})\b/g;
+ while(!out.date&&(m=re.exec(text)))out.date=ok(+m[1],+m[2],+m[3]);
+ if(!out.date&&(m=strip(text).match(/ngay\s*(\d{1,2})\s*thang\s*(\d{1,2})\s*nam\s*(\d{4})/)))out.date=ok(+m[1],+m[2],+m[3]);
+ if(!out.date&&(m=text.match(/(\d{4})-(\d{2})-(\d{2})/)))out.date=ok(+m[3],+m[2],+m[1]);
  const first=lines.find(l=>(l.match(/\p{L}/gu)||[]).length>=4);if(first)out.note=first.replace(/[^\p{L}\p{N}\s.&'-]/gu,'').trim().slice(0,40);
  const n=strip(text);S.labels[t].forEach(l=>{if(strip(l)&&n.includes(strip(l)))out.label=l});
  return out}
@@ -248,10 +252,10 @@ document.addEventListener('change',async e=>{
    const d={type:tab,amount:0,date:iso(new Date()),label:'',wallet:S.wallets[0].id,note:'',img:small};openSheet(d);
    $('#ai').textContent=S.apiKey?'Đang đọc ảnh…':'Đang đọc chữ trên ảnh (lần đầu có thể mất vài chục giây)…';
    try{const r=S.apiKey?await readImage(big,d.type):await ocrImage(big,d.type);if(D!==d)return;
-    if(r.amount)$('#f_amt').value=Math.round(r.amount).toLocaleString('vi-VN');
+    if(r.amount&&!num($('#f_amt').value))$('#f_amt').value=Math.round(r.amount).toLocaleString('vi-VN');
     if(/^\d{4}-\d\d-\d\d$/.test(r.date||''))$('#f_date').value=r.date;
-    if(r.note)$('#f_note').value=r.note;
-    if(r.label&&S.labels[d.type].includes(r.label)){D.label=r.label;$('#chips').innerHTML=chipsHTML()}
+    if(r.note&&!$('#f_note').value)$('#f_note').value=r.note;
+    if(r.label&&!D.label&&S.labels[d.type].includes(r.label)){D.label=r.label;$('#chips').innerHTML=chipsHTML()}
     $('#ai').textContent=r.amount?'Đã điền từ ảnh. Bạn kiểm tra kỹ số tiền và ngày rồi bấm Lưu.':'Chưa tìm thấy số tiền trong ảnh. Bạn nhập tay nhé.'}
    catch(err){if(D===d)$('#ai').textContent='Không đọc được ảnh: '+err.message+'. Bạn nhập tay nhé.'}
   }catch(err){toast('Không mở được ảnh')}}});
