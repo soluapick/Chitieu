@@ -73,7 +73,7 @@ svg.ch{width:100%;height:auto}svg.ch text{fill:var(--mut);font-size:11px}.bi{fil
 .em{margin-right:6px}
 .eb{flex:none;width:36px;height:36px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-size:18px}
 .pk{display:flex;align-items:center;gap:10px;margin-top:6px}.pk .ic{font-size:22px;color:var(--ink)}
-.ig{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:8px}.ig[hidden]{display:none}
+.ig{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:8px}.igw[hidden]{display:none}.igw .ib.auto{width:100%;margin-top:8px;font-size:14px}.igw .ig{margin-top:4px}
 .ib{height:44px;border:1px solid var(--line);background:var(--card);border-radius:10px;font-size:22px;padding:0}.ib.auto{grid-column:1/-1;font-size:14px}
 .act2{display:flex;gap:8px;margin-top:10px}
 .ghost{border:1px solid var(--line);background:var(--card);border-radius:12px;height:40px;padding:0 14px}
@@ -127,7 +127,7 @@ function shiftM(m,d){let[y,mo]=m.split('-').map(Number);mo+=d;while(mo<1){mo+=12
 function strip(s){return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d')}
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.tx){d.recurring=d.recurring||[];d.icons=d.icons||{in:{},out:{}};d.learn=d.learn||{in:{},out:{}};d.groups=d.groups||{in:[],out:[]};d.parent=d.parent||{in:{},out:{}};return d}}catch(e){}
  return{tx:[],labels:{in:[],out:[]},recurring:[],icons:{in:{},out:{}},learn:{in:{},out:{}},groups:{in:[],out:[]},parent:{in:{},out:{}},wallets:[{id:'w1',name:'Tiền mặt',start:0}],apiKey:''}}
-let S=load(),tab='out',M=iso(new Date()).slice(0,7),stype='out',D=null,W=null,ALL=false,OPEN={},ED=null,ICON='';
+let S=load(),tab='out',M=iso(new Date()).slice(0,7),stype='out',D=null,W=null,ALL=false,OPEN={},ED=null,ICON='',LASTBK=null;
 let _db;function idb(){return _db||(_db=new Promise((ok,no)=>{const r=indexedDB.open('chitieu-img',1);r.onupgradeneeded=()=>r.result.createObjectStore('i');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))}
 async function idbPut(k,v){const d=await idb();return new Promise((ok,no)=>{const t=d.transaction('i','readwrite');t.objectStore('i').put(v,k);t.oncomplete=ok;t.onerror=()=>no(t.error)})}
 async function idbGet(k){const d=await idb();return new Promise((ok,no)=>{const q=d.transaction('i').objectStore('i').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})}
@@ -143,6 +143,53 @@ let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on
 const monthTx=(t,m)=>S.tx.filter(x=>x.type===t&&x.date.startsWith(m));
 const sum=l=>l.reduce((s,x)=>s+x.amount,0);
 function dl(d){const x=new Date(d+'T00:00');return['CN','T2','T3','T4','T5','T6','T7'][x.getDay()]+', '+d.slice(8)+'/'+d.slice(5,7)+(d.slice(0,4)!==String(new Date().getFullYear())?'/'+d.slice(0,4):'')}
+
+/* ---------- sao lưu và khôi phục (.zip, gồm ảnh) ---------- */
+const CRCT=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRCT[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function makeZip(files){const enc=new TextEncoder(),parts=[],cd=[];let off=0,cdsz=0;const d=new Date(),dt=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1),dd=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate();
+ files.forEach(f=>{const nm=enc.encode(f.name),crc=crc32(f.data),sz=f.data.length;
+  const lh=new DataView(new ArrayBuffer(30));lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(6,0x0800,true);lh.setUint16(10,dt,true);lh.setUint16(12,dd,true);lh.setUint32(14,crc,true);lh.setUint32(18,sz,true);lh.setUint32(22,sz,true);lh.setUint16(26,nm.length,true);
+  parts.push(lh.buffer,nm,f.data);
+  const ch=new DataView(new ArrayBuffer(46));ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(8,0x0800,true);ch.setUint16(12,dt,true);ch.setUint16(14,dd,true);ch.setUint32(16,crc,true);ch.setUint32(20,sz,true);ch.setUint32(24,sz,true);ch.setUint16(28,nm.length,true);ch.setUint32(42,off,true);
+  cd.push(ch.buffer,nm);cdsz+=46+nm.length;off+=30+nm.length+sz});
+ const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cdsz,true);e.setUint32(16,off,true);
+ return new Blob(parts.concat(cd,[e.buffer]),{type:'application/zip'})}
+async function readZip(buf){const v=new DataView(buf),u=new Uint8Array(buf),dec=new TextDecoder(),out={};let e=-1;
+ for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-66000);i--){if(v.getUint32(i,true)===0x06054b50){e=i;break}}
+ if(e<0)throw new Error('đây không phải file zip hợp lệ');
+ const n=v.getUint16(e+10,true);let p=v.getUint32(e+16,true);
+ for(let k=0;k<n;k++){if(v.getUint32(p,true)!==0x02014b50)throw new Error('file zip bị lỗi');
+  const meth=v.getUint16(p+10,true),crc=v.getUint32(p+16,true),cs=v.getUint32(p+20,true),nl=v.getUint16(p+28,true),el=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),lo=v.getUint32(p+42,true),name=dec.decode(u.subarray(p+46,p+46+nl));
+  p+=46+nl+el+cl;const ds=lo+30+v.getUint16(lo+26,true)+v.getUint16(lo+28,true);let data=u.subarray(ds,ds+cs);
+  if(meth===8){if(typeof DecompressionStream==='undefined')throw new Error('trình duyệt chưa hỗ trợ giải nén file này');data=new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())}
+  else if(meth!==0)throw new Error('kiểu nén của file không được hỗ trợ');
+  if(crc32(data)!==crc)throw new Error('file "'+name+'" bị hỏng');
+  out[name]=data}
+ return out}
+const dataUrlBytes=du=>{const b=atob(du.split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
+const bytesToDataUrl=u=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(new Blob([u],{type:'image/jpeg'}))});
+async function idbClear(){const d=await idb();return new Promise(ok=>{const t=d.transaction('i','readwrite');t.objectStore('i').clear();t.oncomplete=ok;t.onerror=ok})}
+function normData(d){d.labels=d.labels||{in:[],out:[]};d.labels.in=d.labels.in||[];d.labels.out=d.labels.out||[];d.recurring=d.recurring||[];d.icons=d.icons||{in:{},out:{}};d.learn=d.learn||{in:{},out:{}};d.groups=d.groups||{in:[],out:[]};d.parent=d.parent||{in:{},out:{}};if(!d.wallets||!d.wallets.length)d.wallets=[{id:'w1',name:'Tiền mặt',start:0}];return d}
+async function mkBackup(){toast('Đang tạo bản sao lưu…');
+ try{const data=JSON.parse(JSON.stringify(S));delete data.apiKey;const files=[];let n=0;
+  for(const x of S.tx){if(x.imgId){try{const du=await idbGet(x.imgId);if(du){files.push({name:'anh/'+x.imgId+'.jpg',data:dataUrlBytes(du)});n++}}catch(e){}}}
+  files.unshift({name:'chitieu.json',data:new TextEncoder().encode(JSON.stringify({app:'chitieu',version:1,exportedAt:new Date().toISOString(),data}))});
+  const blob=makeZip(files);LASTBK={blob,name:'chitieu-'+iso(new Date())+'.zip',n,tx:S.tx.length};showBk();toast('Đã tạo bản sao lưu')}
+ catch(e){toast('Không tạo được bản sao lưu: '+e.message)}}
+function showBk(){const el=$('#bk_res');if(!el||!LASTBK)return;const f=new File([LASTBK.blob],LASTBK.name,{type:'application/zip'}),cs=!!(navigator.canShare&&navigator.canShare({files:[f]}));
+ el.innerHTML='<div class="hint">Đã tạo: '+LASTBK.tx+' khoản, '+LASTBK.n+' ảnh, '+(LASTBK.blob.size/1048576).toFixed(1)+' MB</div><div class="act2"><button class="pri" data-act="bkdl">Tải xuống</button>'+(cs?'<button class="ghost" data-act="bksh">Lưu vào Tệp / chia sẻ</button>':'')+'</div>'}
+function downloadBk(){const u=URL.createObjectURL(LASTBK.blob),a=document.createElement('a');a.href=u;a.download=LASTBK.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),8000)}
+async function shareBk(){try{await navigator.share({files:[new File([LASTBK.blob],LASTBK.name,{type:'application/zip'})],title:'Sao lưu Chi tiêu'})}catch(e){if(e.name!=='AbortError')downloadBk()}}
+async function doRestore(file){
+ try{toast('Đang đọc file sao lưu…');const files=await readZip(await file.arrayBuffer()),jb=files['chitieu.json'];
+  if(!jb)throw new Error('không thấy chitieu.json trong file zip');
+  const j=JSON.parse(new TextDecoder().decode(jb)),d=j.data||j;if(!d||!Array.isArray(d.tx))throw new Error('dữ liệu trong file không đúng định dạng');
+  const imgs=Object.keys(files).filter(k=>/^anh\/.+\.jpg$/.test(k));
+  if(!confirm('Khôi phục sẽ THAY THẾ toàn bộ dữ liệu hiện tại bằng bản sao lưu gồm '+d.tx.length+' khoản và '+imgs.length+' ảnh. Bạn nên tải bản sao lưu hiện tại trước. Tiếp tục?'))return;
+  await idbClear();for(const k of imgs){await idbPut(k.slice(4,-4),await bytesToDataUrl(files[k]))}
+  const key=S.apiKey;S=normData(d);S.apiKey=key;applyRecurring();save();M=iso(new Date()).slice(0,7);LASTBK=null;closeSheet();render();toast('Đã khôi phục '+d.tx.length+' khoản và '+imgs.length+' ảnh')}
+ catch(e){toast('Không khôi phục được: '+e.message)}}
 
 /* ---------- chi cố định hằng tháng ---------- */
 function applyRecurring(){const cur=iso(new Date()).slice(0,7);let n=0;
@@ -180,19 +227,27 @@ function pieHTML(by,tot,t){const ks=Object.keys(by).sort((a,b)=>by[b]-by[a]);if(
  return'<div class="card"><b>Cơ cấu '+(t==='in'?'thu':'chi')+' theo nhóm</b><svg class="pie" viewBox="0 0 42 42" role="img" aria-label="Biểu đồ tròn: '+esc(sl.map(s=>s.k+' '+Math.round(s.v/tot*100)+'%').join(', '))+'">'+arcs+'<text class="pl" x="21" y="20">'+(t==='in'?'Tổng thu':'Tổng chi')+'</text><text class="pv" x="21" y="26.2">'+shortMoney(tot)+'</text></svg>'+lg+'</div>'}
 
 /* ---------- icon cho nhóm và nhãn ---------- */
-const ICSUG=[['ca phe|cafe|coffee','☕'],['tra sua','🧋'],['nhau|bia|ruou|beer','🍻'],['sieu thi|cho|tap hoa|rau|thit|thuc pham|bach hoa','🛒'],
-['an uong|an sang|an trua|an toi|an vat|com|pho|bun|banh mi|nha hang|quan an|do an','🍜'],['xang|dau','⛽'],['gui xe','🛵'],
+const ICSUG=[['bao hiem','🛡️'],['thue|le phi','🏛️'],['the tin dung|tin dung|visa|mastercard','💳'],['tra no|con no|tien no|tra gop|vay','💸'],
+['dau tu|co phieu|chung khoan|crypto|tien lai|lai suat','📈'],['ngan hang|tiet kiem','🏦'],
+['rua xe','🧽'],['sua xe|bao duong|thay nhot|nhot|va xe|thay lop|garage|gara','🔧'],['lop xe|vo xe|op xe','🛞'],['ac quy|pin xe','🔋'],
+['dang kiem|dang ky xe|bien so','🚦'],['phat nguoi|phat giao thong|tien phat','🚔'],['gui xe|bai xe|do xe','🅿️'],['phi cau duong|bot|etag|cau duong','🛣️'],
+['xe may|honda|yamaha|vespa','🏍️'],['o to|oto|xe hoi','🚙'],['xe dap','🚲'],['xe tai|giao hang|ship','🚚'],['tau hoa|xe lua|ve tau','🚂'],['may bay|ve may bay','✈️'],
+['ca phe|cafe|coffee','☕'],['tra sua','🧋'],['nhau|bia|ruou|beer','🍻'],['sieu thi|cho|tap hoa|rau|thit|thuc pham|bach hoa','🛒'],
+['an uong|an sang|an trua|an toi|an vat|com|pho|bun|banh mi|nha hang|quan an|do an','🍜'],['xang|do xang|dau xe','⛽'],
 ['grab|taxi|xe om|gojek|xe buyt|bus|di lai|xe','🚗'],['dien thoai|internet|wifi','📱'],['dien|nuoc|hoa don','💡'],['tien nha|thue nha|nha','🏠'],
 ['hoc phi|tien hoc|hoc|sach|khoa hoc|truong|lop','📚'],['con cai|con|be|sua|bim|do choi','🧒'],['thuoc|benh vien|kham|y te|bac si','💊'],
-['quan ao|thoi trang|giay','👕'],['my pham|lam dep|cat toc|spa','💄'],['phim|game|giai tri','🎬'],['du lich|khach san|ve may bay','🏖️'],
-['qua|mung cuoi|tiec|sinh nhat','🎁'],['luong|thu nhap','💼'],['thuong','🎉'],['lai|dau tu|co phieu','📈'],['ban hang|hoa hong','💵']];
-const ICONS='🍜 🍚 🍲 🍔 🍕 🥗 ☕ 🧋 🍺 🍻 🍷 🛒 🥬 🍎 🥩 🏪 ⛽ 🚗 🛵 🚌 🚕 ✈️ 🏠 💡 💧 📶 📱 👕 👟 💄 🎬 🎮 🎤 🏖️ 📚 🎓 ✏️ 🧒 🍼 🧸 💊 🏥 🦷 🐶 🎁 💼 💰 💵 📈 🏦 🧾 🔧 💇 🙏 🎉 ❤️ 📦 🏷️ 📁'.split(' ');
+['quan ao|thoi trang|giay','👕'],['my pham|lam dep|cat toc|spa','💄'],['phim|game|giai tri','🎬'],['du lich|khach san','🏖️'],
+['qua|mung cuoi|tiec|sinh nhat','🎁'],['luong|thu nhap','💼'],['thuong','🎉'],['ban hang|hoa hong','💵']];
+const ICGROUPS=[['Ăn uống và mua sắm','🍜 🍚 🍲 🍔 🍕 🥗 ☕ 🧋 🍺 🍻 🍷 🛒 🥬 🍎 🥩 🏪 👕 👟 💄 🎁'],
+['Xe cộ','🚗 🚙 🚕 🚌 🚐 🛻 🚚 🚛 🏍️ 🛵 🚲 🛴 🚂 ✈️ 🚢 ⛽ 🛞 🔋 🔧 🛠️ 🧽 🅿️ 🛣️ 🚦 🚔 🚑 🏎️ 🧰'],
+['Tài chính','💰 💵 💴 💶 💳 🏦 🏧 💸 🪙 📈 📉 📊 💹 🧾 🧮 🏛️ 🛡️ 🤝 🔐 🧧 📑 💲'],
+['Nhà, học, sức khỏe và khác','🏠 💡 💧 📶 📱 🎬 🎮 🎤 🏖️ 📚 🎓 ✏️ 🧒 🍼 🧸 💊 🏥 🦷 🐶 💼 💇 🙏 🎉 ❤️ 📦 🏷️ 📁']].map(([n,s])=>[n,s.split(' ')]);
 function suggestIcon(name){const pn=' '+strip(name).replace(/[^a-z0-9]+/g,' ').trim()+' ';for(const[ps,e]of ICSUG)if(ps.split('|').some(p=>pn.includes(' '+p+' ')))return e;return''}
 function iconOf(t,k,name){return S.icons[t][k+':'+name]||suggestIcon(name)||(k==='g'?'📁':'🏷️')}
 const em=(t,k,n)=>'<span class="em" aria-hidden="true">'+iconOf(t,k,n)+'</span>';
 function pickerHTML(name,kind){const auto=suggestIcon(name)||(kind==='g'?'📁':'🏷️');
  return'<div class="lb">Biểu tượng</div><div class="pk"><button class="ic" id="ic_cur" type="button" data-act="togglepick" aria-label="Chọn biểu tượng">'+(ICON||auto)+'</button><span class="hint" id="ic_hint">'+(ICON?'Đã chọn':'Tự động theo tên')+'</span></div>'
- +'<div class="ig" id="ig" hidden><button class="ib auto" type="button" data-act="pickicon" data-v="">Tự động theo tên</button>'+ICONS.map(e=>'<button class="ib" type="button" data-act="pickicon" data-v="'+e+'" aria-label="'+e+'">'+e+'</button>').join('')+'</div>'}
+ +'<div class="igw" id="ig" hidden><button class="ib auto" type="button" data-act="pickicon" data-v="">Tự động theo tên</button>'+ICGROUPS.map(([n,l])=>'<div class="gh"><span>'+n+'</span></div><div class="ig">'+l.map(e=>'<button class="ib" type="button" data-act="pickicon" data-v="'+e+'" aria-label="'+e+'">'+e+'</button>').join('')+'</div>').join('')+'</div>'}
 
 /* ---------- tự đoán nhãn ---------- */
 const STOP=new Set(['di','la','va','o','tai','mua','het','mot']);
@@ -410,7 +465,8 @@ function openSettings(){
  $('#sheet').innerHTML='<div class="bk" data-act="close"></div><div class="pn"><div class="hd"><b>Cài đặt</b><button class="x" data-act="close" aria-label="Đóng">✕</button></div>'
  +'<div class="hint">Bấm vào nhãn hoặc nút Sửa cạnh nhóm để đổi tên, chuyển nhóm hoặc xóa.</div><div class="lb">Nhãn chi</div>'+tags('out')+adds('out')+'<div class="lb">Nhãn thu</div>'+tags('in')+adds('in')
  +'<label>Khóa API Anthropic (không bắt buộc)<input id="s_key" type="password" autocomplete="off" value="'+esc(S.apiKey)+'" placeholder="sk-ant-..."></label><div class="hint">Mặc định app tự đọc ảnh miễn phí ngay trên máy. Nếu dán khóa, app sẽ dùng Claude để đọc ảnh chính xác hơn (có tính phí). Khóa chỉ lưu trên máy này.</div>'
- +'<div class="act"><button class="pri wide" data-act="export">Tải bản sao lưu</button></div></div>';$('#sheet').classList.add('open')}
+ +'<div class="lb" style="margin-top:18px">Sao lưu và khôi phục</div><div class="hint">File .zip gồm toàn bộ khoản thu chi, nhãn, nhóm, ví, chi cố định và ảnh (cả ảnh bản lớn). Không gồm khóa API. Hiện có '+S.tx.length+' khoản, '+S.tx.filter(x=>x.imgId).length+' ảnh.</div>'
+ +'<div class="act2"><button class="pri" data-act="mkbackup">Tạo bản sao lưu</button><button class="ghost" data-act="restorepick">Khôi phục từ file .zip</button></div><div id="bk_res"></div><input type="file" id="restorefile" accept=".zip,application/zip" hidden></div>';$('#sheet').classList.add('open')}
 
 /* ---------- sự kiện ---------- */
 function startAdd(){const q=$('#q').value.trim();openSheet(q?parse(q,tab):{type:tab,amount:0,date:iso(new Date()),label:'',wallet:S.wallets[0].id,note:'',img:''});if(q)$('#q').value=''}
@@ -448,6 +504,10 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if
   if(W.id){Object.assign(S.wallets.find(w=>w.id===W.id),{name:n,start:s})}else S.wallets.push({id:'w'+Date.now(),name:n,start:s});save();closeSheet();render()}
  else if(a==='wdel'){if(S.wallets.length<2){toast('Cần giữ lại ít nhất một ví');return}
   if(confirm('Xóa ví này? Các khoản của ví sẽ chuyển sang ví đầu tiên.')){S.wallets=S.wallets.filter(w=>w.id!==W.id);S.tx.forEach(x=>{if(x.wallet===W.id)x.wallet=S.wallets[0].id});save();closeSheet();render()}}
+ else if(a==='mkbackup')mkBackup();
+ else if(a==='bkdl')downloadBk();
+ else if(a==='bksh')shareBk();
+ else if(a==='restorepick')$('#restorefile').click();
  else if(a==='recs')openRecs();
  else if(a==='addrec')openRec(null);
  else if(a==='editrec'){const r=S.recurring.find(r=>r.id===el.dataset.id);if(r)openRec(r)}
@@ -503,6 +563,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='q')st
 document.addEventListener('input',e=>{if(e.target.id==='f_date'){const t=$('#f_dtxt');if(t)t.textContent=dtxt(e.target.value)}
  if(e.target.id==='f_amt'||e.target.id==='w_start'){const n=num(e.target.value);e.target.value=n?n.toLocaleString('vi-VN'):''}});
 document.addEventListener('change',async e=>{
+ if(e.target.id==='restorefile'&&e.target.files[0]){const f=e.target.files[0];e.target.value='';doRestore(f);return}
  if(e.target.id==='f_date'){const t=$('#f_dtxt');if(t)t.textContent=dtxt(e.target.value)}
  if(e.target.id==='s_key'){S.apiKey=e.target.value.trim();save();toast('Đã lưu khóa API')}
  if(e.target.id==='file'&&e.target.files[0]){const f=e.target.files[0];e.target.value='';
