@@ -64,6 +64,12 @@ svg.ch{width:100%;height:auto}svg.ch text{fill:var(--mut);font-size:11px}.bi{fil
 .pn .dt input[type=date]{position:absolute;left:0;top:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;background:transparent;-webkit-appearance:none;appearance:none}
 .gh{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mut);margin:12px 0 2px}
 .gh button.ed{color:var(--pri);font-size:14px}
+.dg .row{border-left:4px solid var(--dc)}
+.dh2{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:14px 0 6px;padding:7px 12px;border-radius:12px;background:var(--db);font-size:14px}
+.dh2 .dd{display:flex;align-items:center;gap:8px;font-weight:600}.dh2 .dd i{width:10px;height:10px;border-radius:50%;background:var(--dc);flex:none}
+.dh2 small{font-weight:400;color:var(--mut)}.dh2 b{font-size:15px}
+.pie{display:block;width:210px;max-width:70%;margin:10px auto 6px}.pie text{fill:var(--ink);text-anchor:middle}.pie .pl{fill:var(--mut);font-size:3.1px}.pie .pv{font-size:4.8px;font-weight:700}
+.lg{display:flex;align-items:center;gap:8px;font-size:14px;padding:5px 0}.lg i{width:12px;height:12px;border-radius:4px;flex:none}.lg .ln{flex:1;min-width:0}.lg .ls{color:var(--mut);white-space:nowrap;font-size:13px}
 .em{margin-right:6px}
 .eb{flex:none;width:36px;height:36px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-size:18px}
 .pk{display:flex;align-items:center;gap:10px;margin-top:6px}.pk .ic{font-size:22px;color:var(--ink)}
@@ -161,6 +167,18 @@ function openRec(r){D=Object.assign({type:'out',label:'',wallet:S.wallets[0].id,
  +'<label class="ck"><input type="checkbox" id="f_act"'+(D.active?' checked':'')+'><span>Đang áp dụng (bỏ tích để tạm dừng)</span></label>'
  +'<div class="act">'+(r?'<button class="del" data-act="recdel">Xóa</button>':'')+'<button class="pri wide" data-act="recsave">Lưu</button></div></div>';$('#sheet').classList.add('open')}
 
+/* ---------- biểu đồ tròn theo nhóm ---------- */
+function shortMoney(n){return n>=1e9?(n/1e9).toFixed(1).replace('.',',').replace(/,0$/,'')+' tỷ':n>=1e6?(n/1e6).toFixed(1).replace('.',',').replace(/,0$/,'')+' tr':n>=1e3?Math.round(n/1e3)+'k':String(Math.round(n))}
+function pieHTML(by,tot,t){const ks=Object.keys(by).sort((a,b)=>by[b]-by[a]);if(!ks.length||!tot)return'';
+ const COL=['#2f7de1','#e8702a','#7c5cd6','#1aa3a3','#d6409f','#e0a100','#5566d9','#8a9a1b'],MAXS=7;
+ const sl=ks.slice(0,MAXS).map((k,i)=>({k,v:by[k],c:COL[i]}));const rest=ks.slice(MAXS);
+ if(rest.length)sl.push({k:'Khác ('+rest.length+')',v:rest.reduce((s,k)=>s+by[k],0),c:'#9aa5a0',other:true});
+ let off=0,arcs='',lg='';
+ sl.forEach(s=>{const p=s.v/tot*100;arcs+='<circle cx="21" cy="21" r="15.915" fill="none" stroke="'+s.c+'" stroke-width="7" stroke-dasharray="'+p+' '+(100-p)+'" stroke-dashoffset="'+(25-off)+'"/>';off+=p;
+  const nm=s.other?esc(s.k):em(t,S.groups[t].includes(s.k)?'g':'l',s.k)+esc(s.k);
+  lg+='<div class="lg"><i style="background:'+s.c+'"></i><span class="ln">'+nm+'</span><span class="ls">'+(p<1?'<1':Math.round(p))+'% · '+fmt(s.v)+'</span></div>'});
+ return'<div class="card"><b>Cơ cấu '+(t==='in'?'thu':'chi')+' theo nhóm</b><svg class="pie" viewBox="0 0 42 42" role="img" aria-label="Biểu đồ tròn: '+esc(sl.map(s=>s.k+' '+Math.round(s.v/tot*100)+'%').join(', '))+'">'+arcs+'<text class="pl" x="21" y="20">'+(t==='in'?'Tổng thu':'Tổng chi')+'</text><text class="pv" x="21" y="26.2">'+shortMoney(tot)+'</text></svg>'+lg+'</div>'}
+
 /* ---------- icon cho nhóm và nhãn ---------- */
 const ICSUG=[['ca phe|cafe|coffee','☕'],['tra sua','🧋'],['nhau|bia|ruou|beer','🍻'],['sieu thi|cho|tap hoa|rau|thit|thuc pham|bach hoa','🛒'],
 ['an uong|an sang|an trua|an toi|an vat|com|pho|bun|banh mi|nha hang|quan an|do an','🍜'],['xang|dau','⛽'],['gui xe','🛵'],
@@ -257,8 +275,9 @@ function ocrParse(text,t){
   const r=[];let m;while(m=re.exec(s)){if(isYear(m[2]))continue;const v=+m[2].replace(/[ .,]/g,'');if(v>=1000&&v<1e10)r.push(v)}return r};
  const key=/tong|thanh toan|thanh tien|total|so tien|amount|can thu/,skip=/khach|thua|thoi|giam|tien mat|vat|thue/,noise=/so du|phi |phi$|balance|han muc|khoan vay|vay den|uu dai|khuyen mai|kham pha/;
  let best=0;lines.forEach(l=>{const n=strip(l);if(key.test(n)&&!skip.test(n)&&!noise.test(n))nums(l,true).forEach(v=>{if(v>best)best=v})});
- if(!best){const cur=/(?:^|[^\p{L}])(?:vnd|vnđ|đ)\s*[+-]?\s*(\d{1,3}(?:[.,]\d{3})+|[1-9]\d{3,})(?![\d\p{L}])|(\d{1,3}(?:[.,]\d{3})+|[1-9]\d{3,})\s*(?:vnd|vnđ|đồng|dong|đ|d)(?![\p{L}])/giu;
-  for(const l of lines){if(noise.test(strip(l)))continue;cur.lastIndex=0;let m;while(m=cur.exec(l)){const g=m[1]||m[2];const v=+g.replace(/[.,]/g,'');if(v>=1000&&v<1e10&&!isYear(g)){best=v;break}}if(best)break}}
+ if(!best){const keep=lines.filter(l=>!noise.test(strip(l))).join('\n');
+  const cur=/(?:^|[^\p{L}])(?:vnd|vnđ|đ|₫)[ \t\n]*[+-]?[ \t]*([0-9Oo]{1,3}(?:[.,][0-9Oo]{3})+|[1-9Oo][0-9Oo]{3,})(?![\d\p{L}])|([0-9Oo]{1,3}(?:[.,][0-9Oo]{3})+|[1-9Oo][0-9Oo]{3,})[ \t]*(?:vnd|vnđ|đồng|dong|đ|₫|d)(?![\p{L}])/giu;
+  let m0;while(m0=cur.exec(keep)){const g=(m0[1]||m0[2]).replace(/[Oo]/g,'0'),v=+g.replace(/[.,]/g,'');if(v>=1000&&v<1e10&&!isYear(g)){best=v;break}}}
  if(!best)lines.forEach(l=>{if(!noise.test(strip(l)))nums(l).forEach(v=>{if(v>best)best=v})});
  out.amount=best;
  const now=Date.now();let m;
@@ -275,9 +294,14 @@ function ocrParse(text,t){
  let who=lv(t==='out'?/^\s*(?:ten nguoi nhan|nguoi nhan|nguoi thu huong|ben nhan|ten tai khoan nhan|den|toi)\s*(?::|$)/:/^\s*(?:ten nguoi chuyen|nguoi chuyen|nguoi gui|ten nguoi gui|ben chuyen|tu)\s*(?::|$)/).slice(0,40);
  if(!who){const rx=t==='out'?/(?:^|\s)(?:[Tt]ới|[Tt]oi|[Đđ]ến|[Dd]en)\s+(\p{Lu}[\p{Lu}\s]{3,}?)\s*(?:VND|VNĐ|$)/u:/(?:^|\s)(?:[Tt]ừ|[Tt]u)\s+(\p{Lu}[\p{Lu}\s]{3,}?)\s*(?:VND|VNĐ|$)/u;
   for(const l of lines){const mm=rx.exec(l);if(mm){who=mm[1].trim().slice(0,40);break}}}
- const msg=lv(/^\s*(?:noi dung(?: chuyen khoan| ck| giao dich)?|loi nhan|ghi chu|message)\s*(?::|$)?/).slice(0,60);
+ if(!who&&t==='out'){for(let i=0;i<lines.length&&!who;i++){const n=strip(lines[i]);if(!/thanh\s*c[o0]ng/.test(n)&&!/chuyen\s*(khoan|tien)/.test(n))continue;
+  for(let j=i+1;j<=i+2&&j<lines.length;j++){const mm=/^(?:(?=\S{0,3}[\p{Ll}\d])\S{1,4}\s+)?(\p{Lu}{2,}(?:\s+\p{Lu}+){1,6})\s*$/u.exec(lines[j]);if(mm){who=mm[1].slice(0,40);break}}}}
+ let msg=lv(/^\s*(?:noi dung(?: chuyen khoan| ck| giao dich)?|loi nhan|ghi chu|message)\s*(?::|$)?/);
+ if(!msg){for(let i=0;i<lines.length-1;i++){const n=strip(lines[i]).replace(/[^a-z ]/g,'').trim();
+  if(n.length>=6&&n.length<=12&&['loi nhan','noi dung','ghi chu'].some(k=>lev(n,k)<=1)){const v=lines[i+1].replace(/\s+/g,' ').trim();if((v.match(/\p{L}/gu)||[]).length>=3&&!bad.test(strip(v))){msg=v;break}}}}
+ msg=msg.slice(0,60);
  out.note=[who&&(t==='out'?'Chuyển cho ':'Nhận từ ')+who,msg].filter(Boolean).join(' - ');
- if(!out.note){const first=lines.find(l=>(l.match(/\p{L}/gu)||[]).length>=4);if(first)out.note=first.replace(/[^\p{L}\p{N}\s.&'-]/gu,'').trim().slice(0,40)}
+ if(!out.note&&!/chuyen\s*(khoan|tien)|giao dich thanh cong|bien dong so du/.test(strip(text))){const first=lines.find(l=>{const L=(l.match(/\p{L}/gu)||[]).length;return L>=4&&L/l.length>=.7&&!/\d{1,2}[:.]\d{2}/.test(l)});if(first)out.note=first.replace(/[^\p{L}\p{N}\s.&'-]/gu,'').trim().slice(0,40)}
  const n=strip(text);S.labels[t].forEach(l=>{if(strip(l)&&n.includes(strip(l)))out.label=l});
  return out}
 
@@ -293,15 +317,19 @@ function txHTML(t){
  if(t==='out'){const ra=S.recurring.filter(r=>r.active);h+='<button class="row" data-act="recs" style="margin-bottom:12px"><span class="eb" aria-hidden="true">🔁</span><span class="m"><b>Chi cố định hàng tháng</b><small>'+(S.recurring.length?ra.length+' khoản đang áp dụng · '+fmt(sum(ra))+' mỗi tháng':'Chưa có, bấm để thêm')+'</small></span><b>›</b></button>'}
  h+='<div class="qbar"><input id="q" enterkeyhint="done" autocomplete="off" placeholder="'+(t==='in'?'Gõ hoặc nói: lương 15tr hôm nay':'Gõ hoặc nói: đi chợ 200k hôm qua')+'"><button class="ic" data-act="cam" aria-label="Đính kèm ảnh"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg></button><button class="pri" data-act="add">Thêm</button></div><input id="file" type="file" accept="image/*" hidden>';
  if(!list.length)return h+'<div class="empty">Chưa có khoản '+(t==='in'?'thu':'chi')+' nào'+(ALL?'':' trong tháng này')+'.<br>Gõ vào ô phía trên để thêm.</div>';
- let cur='';list.forEach(x=>{if(x.date!==cur){cur=x.date;h+='<div class="dh">'+dl(cur)+'</div>'}
+ const tots={};list.forEach(x=>{tots[x.date]=(tots[x.date]||0)+x.amount});
+ const PAL=['#2f7de1','#e0a100','#d6409f','#7c5cd6','#1aa3a3','#e8702a','#5566d9','#8a9a1b'],tdy=iso(new Date()),yd=new Date();yd.setDate(yd.getDate()-1);const ydy=iso(yd);
+ const doy=d=>{const z=new Date(d+'T00:00');return Math.floor((z-new Date(z.getFullYear(),0,0))/864e5)};
+ let cur='',pi=-1;list.forEach(x=>{if(x.date!==cur){if(cur)h+='</div>';cur=x.date;let ci=doy(cur)%PAL.length;if(ci===pi)ci=(ci+1)%PAL.length;pi=ci;
+  h+='<div class="dg" style="--dc:'+PAL[ci]+';--db:'+PAL[ci]+'26"><div class="dh2"><span class="dd"><i aria-hidden="true"></i>'+dl(cur)+(cur===tdy?' <small>Hôm nay</small>':cur===ydy?' <small>Hôm qua</small>':'')+'</span><span><small>Tổng:</small> <b class="v-'+t+'">'+(t==='in'?'+':'-')+fmt(tots[cur])+'</b></span></div>'}
   const w=S.wallets.find(w=>w.id===x.wallet);
-  h+='<button class="row" data-act="row" data-id="'+x.id+'"><span class="eb" aria-hidden="true">'+iconOf(t,'l',x.label||'Chưa gắn nhãn')+'</span><span class="m"><b>'+esc(x.label||'Chưa gắn nhãn')+'</b><small>'+esc([x.rec?'🔁 cố định':'',grpOf(x.type,x.label),x.note,w&&w.name].filter(Boolean).join(' · '))+'</small></span>'+(x.img?'<span class="th" role="button" aria-label="Xem ảnh" data-act="viewimg" data-id="'+x.id+'"><img src="'+x.img+'" alt=""></span>':'')+'<b class="v-'+t+'">'+(t==='in'?'+':'-')+fmt(x.amount)+'</b></button>'});
+  h+='<button class="row" data-act="row" data-id="'+x.id+'"><span class="eb" aria-hidden="true">'+iconOf(t,'l',x.label||'Chưa gắn nhãn')+'</span><span class="m"><b>'+esc(x.label||'Chưa gắn nhãn')+'</b><small>'+esc([x.rec?'🔁 cố định':'',grpOf(x.type,x.label),x.note,w&&w.name].filter(Boolean).join(' · '))+'</small></span>'+(x.img?'<span class="th" role="button" aria-label="Xem ảnh" data-act="viewimg" data-id="'+x.id+'"><img src="'+x.img+'" alt=""></span>':'')+'<b class="v-'+t+'">'+(t==='in'?'+':'-')+fmt(x.amount)+'</b></button>'});if(cur)h+='</div>';
  return h}
 function statsHTML(){
  const t=stype,l=monthTx(t,M),tot=sum(l),inn=sum(monthTx('in',M)),out=sum(monthTx('out',M)),by={};
  const kids={};l.forEach(x=>{const lb=x.label||'',g=grpOf(t,lb),k=g||lb||'Chưa gắn nhãn';by[k]=(by[k]||0)+x.amount;if(g){const o=kids[k]||(kids[k]={});o[lb]=(o[lb]||0)+x.amount}});
  let h=monthBar()+'<div class="card sum"><div><small>Thu</small><b class="v-in">'+fmt(inn)+'</b></div><div><small>Chi</small><b class="v-out">'+fmt(out)+'</b></div><div><small>Còn lại</small><b>'+fmt(inn-out)+'</b></div></div>';
- h+='<div class="seg"><button data-act="stype" data-v="out" class="'+(t==='out'?'on':'')+'">Chi</button><button data-act="stype" data-v="in" class="'+(t==='in'?'on':'')+'">Thu</button></div><div class="card">';
+ h+='<div class="seg"><button data-act="stype" data-v="out" class="'+(t==='out'?'on':'')+'">Chi</button><button data-act="stype" data-v="in" class="'+(t==='in'?'on':'')+'">Thu</button></div>'+pieHTML(by,tot,t)+'<div class="card">';
  const ks=Object.keys(by).sort((a,b)=>by[b]-by[a]);
  h+=ks.length?ks.map(k=>{const kk=kids[k],op=kk&&OPEN[t+'|'+k],pc=Math.round(by[k]/tot*100);
   const head='<span>'+(kk?'<span class="cv">›</span>':'')+em(t,kk?'g':'l',k)+esc(k)+'</span><span>'+fmt(by[k])+' · '+pc+'%</span>';
