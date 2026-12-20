@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Chi tiêu</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1f3a5f">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -14,13 +14,13 @@
 <style>
 :root{--bg:#f2f5f4;--card:#fff;--ink:#14211d;--mut:#667570;--line:#e1e8e5;--pri:#1f3a5f;--onpri:#fff;--in:#178a55;--out:#d2452f;--outb:rgba(210,69,47,.10);--inb:rgba(23,138,85,.11)}
 @media (prefers-color-scheme:dark){:root{--bg:#0e1513;--card:#17211e;--ink:#e8efec;--mut:#8fa09a;--line:#25332f;--pri:#7fa6dc;--onpri:#0e1513;--in:#4cc48a;--out:#f0816d;--outb:rgba(240,129,109,.15);--inb:rgba(76,196,138,.15)}}
-*{box-sizing:border-box}html,body{margin:0;height:100%}
+*{box-sizing:border-box}html,body{margin:0;height:100%;width:100%;max-width:100%;overflow-x:hidden}
 body{font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);-webkit-text-size-adjust:100%}
-#root{display:flex;flex-direction:column;height:100%}
+#root{display:flex;flex-direction:column;height:100%;width:100%;max-width:100%;overflow:hidden}
 header{display:flex;justify-content:space-between;align-items:center;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 8px}
 h1{font-size:24px;margin:0}
-main{flex:1;overflow-y:auto;padding:0 16px 20px}
-nav{display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+main{flex:1;min-width:0;overflow-x:hidden;overflow-y:auto;padding:0 16px 20px}
+nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
 nav button{background:none;border:0;color:var(--mut);padding:8px 0 7px;font:inherit;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:2px}
 nav button.on{color:var(--pri);font-weight:600}
 svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -40,16 +40,16 @@ button{font:inherit;color:inherit;cursor:pointer}
 .row .m small{color:var(--mut);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row img{width:36px;height:36px;border-radius:8px;object-fit:cover}
 .empty{color:var(--mut);text-align:center;padding:28px 12px}
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--line);border-radius:12px;padding:4px;margin-bottom:12px}
+.seg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px;background:var(--line);border-radius:12px;padding:4px;margin-bottom:12px}
 .seg button{border:0;background:none;border-radius:9px;height:36px}.seg button.on{background:var(--card);font-weight:600}
 .bar{margin:10px 0}.bar .t{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px}
 .bar .tr{height:8px;border-radius:4px;background:var(--line)}.bar .tr i{display:block;height:100%;border-radius:4px}
-.sum{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center}.sum small{display:block;color:var(--mut);font-size:12px}.sum b{font-size:15px}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}.sum small{display:block;color:var(--mut);font-size:12px}.sum b{font-size:15px}
 svg.ch{width:100%;height:auto}svg.ch text{fill:var(--mut);font-size:11px}.bi{fill:var(--in)}.bo{fill:var(--out)}
 .leg{display:flex;gap:14px;font-size:13px;color:var(--mut);margin-top:4px}.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
-#sheet{display:none;position:fixed;inset:0;z-index:5}#sheet.open{display:block}
+#sheet{display:none;position:fixed;inset:0;z-index:5;overflow:hidden;max-width:100%}#sheet.open{display:block}
 .bk{position:absolute;inset:0;background:rgba(0,0,0,.45)}
-.pn{position:absolute;left:0;right:0;bottom:0;max-height:92%;overflow-y:auto;background:var(--bg);border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+.pn{position:absolute;left:0;right:0;bottom:0;max-height:92%;overflow-x:hidden;overflow-y:auto;max-width:100%;background:var(--bg);border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
 .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:18px}
 .x{border:0;background:none;font-size:20px;color:var(--mut);width:40px;height:40px}
 .pn label,.lb{display:block;font-size:14px;color:var(--mut);margin-top:12px}
@@ -89,12 +89,12 @@ svg.ch{width:100%;height:auto}svg.ch text{fill:var(--mut);font-size:11px}.bi{fil
 .np .pri{background:var(--ac);color:var(--onpri);width:100%;margin-top:10px}
 .pills{display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px;margin-top:6px}
 .pill{flex:none;border:1px solid var(--line);background:var(--card);border-radius:18px;padding:6px 13px;font-size:14px;white-space:nowrap}.pill.on{background:var(--ac);color:var(--onpri);border-color:var(--ac)}
-.sw{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.sw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:6px}
 .sw button{border:2px solid transparent;background:var(--card);border-radius:14px;padding:10px 6px;font-size:16px;font-weight:700}
 .sw button small{display:block;font-weight:400;color:var(--mut);font-size:12px;margin-top:2px}
 .sw button.on.t-out{border-color:var(--out);background:var(--outb)}.sw button.on.t-in{border-color:var(--in);background:var(--inb)}
-.fs{margin:2px 0 12px}.fsh{display:flex;justify-content:space-between;align-items:center;margin-bottom:2px}.fsh b{font-size:15px}.fl{border:0;background:none;color:var(--pri);font-size:14px;padding:4px 0}
-.fr{display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:4px 16px 6px;scrollbar-width:none}.fr::-webkit-scrollbar{display:none}.fr.sub{padding-top:0}
+.fs{margin:2px 0 12px}.fsh{display:flex;justify-content:space-between;align-items:center;margin-bottom:2px}.fsh b{font-size:15px}.fadd{display:flex;gap:8px;margin-top:4px}.fadd .mk{flex:1}.fl{border:0;background:none;color:var(--pri);font-size:14px;padding:4px 0}
+.fs{overflow:hidden;max-width:100%}.fr{display:flex;gap:8px;overflow-x:auto;max-width:100%;margin:0;padding:4px 0 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.fr::-webkit-scrollbar{display:none}.fr.sub{padding-top:0}
 .fc{flex:none;display:flex;align-items:center;gap:6px;border:1.5px solid var(--gcol);background:var(--gbg);border-radius:20px;padding:6px 12px;font-size:14px;color:var(--ink);white-space:nowrap}
 .fc small{color:var(--mut);font-size:12px}.fc.sub{padding:4px 10px;font-size:13px}.fc.on{background:var(--gcol);color:#fff}.fc.on small{color:rgba(255,255,255,.85)}
 .fsum{margin-top:6px;font-size:13px;color:var(--mut)}.fsum b{color:var(--ink)}.fsum b.v-in{color:var(--in)}.fsum b.v-out{color:var(--out)}
@@ -106,6 +106,7 @@ svg.ch{width:100%;height:auto}svg.ch text{fill:var(--mut);font-size:11px}.bi{fil
 .pk{display:flex;align-items:center;gap:10px;margin-top:6px}.pk .ic{font-size:22px;color:var(--ink)}
 .ig{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:8px}.igw[hidden]{display:none}.igw .ib.auto{width:100%;margin-top:8px;font-size:14px}.igw .ig{margin-top:4px}
 .ib{height:44px;border:1px solid var(--line);background:var(--card);border-radius:10px;font-size:22px;padding:0}.ib.auto{grid-column:1/-1;font-size:14px}
+.act2.topact{margin:12px 0 0}
 .act2{display:flex;gap:8px;margin-top:10px}
 .ghost{border:1px solid var(--line);background:var(--card);border-radius:12px;height:40px;padding:0 14px}
 .pn label.ck{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:16px;margin:0;padding:9px 0;border-bottom:1px solid var(--line)}
@@ -114,6 +115,15 @@ button.tag{font:inherit;color:inherit;padding:6px 12px;cursor:pointer}
 .gh button{border:0;background:none;color:var(--mut);font-size:16px;padding:0 4px}
 .bar button.t{width:100%;background:none;border:0;padding:4px 0;font:inherit;font-size:14px;color:inherit;text-align:left;cursor:pointer}
 .cv{display:inline-block;width:18px;color:var(--mut);transition:transform .15s}.bar.open .cv{transform:rotate(90deg)}
+.kids{margin:8px 0 6px 4px;padding:4px 12px 6px 12px;border-left:3px solid var(--gcol);background:var(--gbg);border-radius:0 14px 14px 0}
+.kh{font-size:11px;color:var(--mut);padding:4px 0 2px;letter-spacing:.2px}
+.kd{padding:7px 0 6px}.kd+.kd{border-top:1px dashed var(--line)}
+.kdt{display:flex;align-items:center;gap:10px}
+.kdi{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:17px}
+.kdn{flex:1;min-width:0}.kdn b{display:block;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kdn small{display:block;color:var(--mut);font-size:12px}
+.kda{font-weight:600;font-size:14px;white-space:nowrap}
+.kdb{display:flex;align-items:center;gap:8px;margin:3px 0 0 42px}.kbar{flex:1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.kbar i{display:block;height:100%;border-radius:3px}
+.kdp{font-size:12px;color:var(--mut);min-width:32px;text-align:right}
 .kid{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);padding:2px 0 2px 14px}
 details.nw summary{cursor:pointer;color:var(--pri);margin-top:12px;font-size:15px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
@@ -278,7 +288,7 @@ function iconOf(t,k,name){return S.icons[t][k+':'+name]||suggestIcon(name)||(k==
 const em=(t,k,n)=>'<span class="em" aria-hidden="true">'+iconOf(t,k,n)+'</span>';
 /* ---------- màu cho nhóm và nhãn ---------- */
 const PALC=['#2f7de1','#e8702a','#7c5cd6','#1aa3a3','#d6409f','#e0a100','#5566d9','#8a9a1b','#d2452f','#178a55','#8e5a3c','#607d8b'];
-let CDIRTY=false,FIL={out:'',in:''},COLOR='';
+let ADDSRC='',CDIRTY=false,FIL={out:'',in:''},COLOR='';
 function colorOf(t,k,name){const C=S.colors[t],key=k+':'+name;if(C[key])return C[key];
  if(k==='l'){const g=grpOf(t,name);if(g)return colorOf(t,'g',g)}
  const use={};PALC.forEach(c=>use[c]=0);Object.keys(C).forEach(kk=>{if(use[C[kk]]!==undefined)use[C[kk]]++});
@@ -296,13 +306,14 @@ function filStrip(t,list0,f){const agg=filInfo(t,list0);
  S.labels[t].filter(l=>!grpOf(t,l)).forEach(l=>items.push({k:'l:'+l,icon:iconOf(t,'l',l),name:l,col:colorOf(t,'l',l),v:(agg['l:'+l]||{v:0}).v}));
  if(agg.n)items.push({k:'n',icon:'🏷️',name:'Chưa gắn nhãn',col:'#9aa5a0',v:agg.n.v});
  items.sort((a,b)=>b.v-a.v);
- if(!items.length)return'<div class="fs"><div class="fsh"><b>Nhóm và nhãn</b><button class="fl" data-act="mgr" data-t="'+t+'">Tạo nhóm, nhãn</button></div></div>';
+ const add='<div class="fadd" style="--ac:var(--'+t+')"><button class="mk fill" data-act="tabadd" data-t="'+t+'" data-k="g">+ Nhóm</button><button class="mk" data-act="tabadd" data-t="'+t+'" data-k="l">+ Nhãn</button></div>';
+ if(!items.length)return'<div class="fs"><div class="fsh"><b>Nhóm và nhãn</b><button class="fl" data-act="mgr" data-t="'+t+'">Quản lý</button></div><div class="fsum" style="margin:2px 0 8px">Chưa có nhóm hay nhãn '+(t==='in'?'thu':'chi')+'. Tạo nhóm (ví dụ '+(t==='in'?'Công việc':'Ăn uống')+') rồi thêm nhãn con.</div>'+add+'</div>';
  const curG=f&&f[0]==='g'?f.slice(2):f&&f[0]==='l'?grpOf(t,f.slice(2)):'';
  let r='<div class="fs"><div class="fsh"><b>Nhóm và nhãn</b><button class="fl" data-act="mgr" data-t="'+t+'">Quản lý</button></div><div class="fr">'+chip('','📋','Tất cả','#667570',sum(list0),!f)
   +items.map(i=>chip(i.k,i.icon,i.name,i.col,i.v,f===i.k||(f&&f[0]==='l'&&i.k==='g:'+curG))).join('')+'</div>';
  if(curG){const gk=(agg['g:'+curG]||{kids:{}}).kids;r+='<div class="fr sub">'+S.labels[t].filter(l=>grpOf(t,l)===curG).map(l=>chip('l:'+l,iconOf(t,'l',l),l,colorOf(t,'l',l),gk[l]||0,f==='l:'+l,true)).join('')+'</div>'}
  if(f){const sel=list0.filter(filPred(t,f));r+='<div class="fsum">Đang lọc: <b>'+esc(f==='n'?'Chưa gắn nhãn':f.slice(2))+'</b> · '+sel.length+' khoản · <b class="v-'+t+'">'+fmt(sum(sel))+'</b></div>'}
- return r+'</div>'}
+ return r+add+'</div>'}
 function pickerHTML(name,kind){const auto=suggestIcon(name)||(kind==='g'?'📁':'🏷️');
  return'<div class="lb">Biểu tượng</div><div class="pk"><button class="ic" id="ic_cur" type="button" data-act="togglepick" aria-label="Chọn biểu tượng">'+(ICON||auto)+'</button><span class="hint" id="ic_hint">'+(ICON?'Đã chọn':'Tự động theo tên')+'</span></div>'
  +pickGrid()}
@@ -432,9 +443,13 @@ function txHTML(t){
   const w=S.wallets.find(w=>w.id===x.wallet);
   h+='<button class="row" data-act="row" data-id="'+x.id+'"><span class="eb" aria-hidden="true" style="background:'+(x.label?colorOf(t,'l',x.label):'#9aa5a0')+'33">'+iconOf(t,'l',x.label||'Chưa gắn nhãn')+'</span><span class="m"><b>'+esc(x.label||'Chưa gắn nhãn')+'</b><small>'+esc([x.rec?'🔁 cố định':'',grpOf(x.type,x.label),x.note,w&&w.name].filter(Boolean).join(' · '))+'</small></span>'+(x.img?'<span class="th" role="button" aria-label="Xem ảnh" data-act="viewimg" data-id="'+x.id+'"><img src="'+x.img+'" alt=""></span>':'')+'<b class="v-'+t+'">'+(t==='in'?'+':'-')+fmt(x.amount)+'</b></button>'});if(cur)h+='</div>';
  return h}
+function kidsHTML(t,k,kk,gt,cn){const gc=keyColor(t,k),ks=Object.keys(kk).sort((a,b)=>kk[b]-kk[a]);
+ return'<div class="kids" style="--gcol:'+gc+';--gbg:'+gc+'1c"><div class="kh">Tỷ lệ trong nhóm</div>'+ks.map(c=>{const col=colorOf(t,'l',c),pc=kk[c]/gt*100,n=cn[k+'|'+c]||0;
+  return'<div class="kd"><div class="kdt"><span class="kdi" style="background:'+col+'30" aria-hidden="true">'+iconOf(t,'l',c)+'</span><span class="kdn"><b>'+esc(c)+'</b><small>'+n+' khoản</small></span><span class="kda">'+fmt(kk[c])+'</span></div>'
+  +'<div class="kdb"><div class="kbar"><i style="width:'+pc+'%;background:'+col+'"></i></div><span class="kdp">'+(pc<1?'<1':Math.round(pc))+'%</span></div></div>'}).join('')+'</div>'}
 function statsHTML(){
  const t=stype,l=monthTx(t,M),tot=sum(l),inn=sum(monthTx('in',M)),out=sum(monthTx('out',M)),by={};
- const kids={};l.forEach(x=>{const lb=x.label||'',g=grpOf(t,lb),k=g||lb||'Chưa gắn nhãn';by[k]=(by[k]||0)+x.amount;if(g){const o=kids[k]||(kids[k]={});o[lb]=(o[lb]||0)+x.amount}});
+ const kids={},cn={};l.forEach(x=>{const lb=x.label||'',g=grpOf(t,lb),k=g||lb||'Chưa gắn nhãn';by[k]=(by[k]||0)+x.amount;if(g){const o=kids[k]||(kids[k]={});o[lb]=(o[lb]||0)+x.amount;cn[k+'|'+lb]=(cn[k+'|'+lb]||0)+1}});
  let h=monthBar()+'<div class="card sum"><div><small>Thu</small><b class="v-in">'+fmt(inn)+'</b></div><div><small>Chi</small><b class="v-out">'+fmt(out)+'</b></div><div><small>Còn lại</small><b>'+fmt(inn-out)+'</b></div></div>';
  h+='<div class="seg"><button data-act="stype" data-v="out" class="'+(t==='out'?'on':'')+'">Chi</button><button data-act="stype" data-v="in" class="'+(t==='in'?'on':'')+'">Thu</button></div>'+pieHTML(by,tot,t)+'<div class="card">';
  const ks=Object.keys(by).sort((a,b)=>by[b]-by[a]);
@@ -442,7 +457,7 @@ function statsHTML(){
   const head='<span>'+(kk?'<span class="cv">›</span>':'')+em(t,kk?'g':'l',k)+esc(k)+'</span><span>'+fmt(by[k])+' · '+pc+'%</span>';
   return'<div class="bar'+(op?' open':'')+'">'+(kk?'<button class="t" data-act="togglegrp" data-k="'+esc(k)+'" aria-expanded="'+(op?'true':'false')+'">'+head+'</button>':'<div class="t">'+head+'</div>')
   +'<div class="tr"><i style="width:'+by[k]/tot*100+'%;background:'+keyColor(t,k)+'"></i></div>'
-  +(op?Object.keys(kk).sort((x,y)=>kk[y]-kk[x]).map(c=>'<div class="kid"><span>'+em(t,'l',c)+esc(c)+'</span><span>'+fmt(kk[c])+' · '+Math.round(kk[c]/by[k]*100)+'%</span></div>').join(''):'')+'</div>'}).join(''):'<div class="empty">Chưa có dữ liệu trong tháng này.</div>';
+  +(op?kidsHTML(t,k,kk,by[k],cn):'')+'</div>'}).join(''):'<div class="empty">Chưa có dữ liệu trong tháng này.</div>';
  h+='</div><div class="card"><b>6 tháng gần nhất</b>'+trend()+'<div class="leg"><span><i style="background:var(--in)"></i>Thu</span><span><i style="background:var(--out)"></i>Chi</span></div></div>';
  return h}
 function trend(){const ms=[];for(let i=5;i>=0;i--)ms.push(shiftM(M,-i));
@@ -505,10 +520,10 @@ function openEditGroup(t,g,nm,chk){ED={t,v:g,kind:'g'};
  +'<div class="lb">Nhãn trong nhóm: tích để thêm vào nhóm, bỏ tích để đưa ra ngoài. Nhãn đang ở nhóm khác sẽ được chuyển sang đây.</div><div id="e_labs">'+rows+'</div>'
  +'<div class="lb">Thêm nhãn mới vào nhóm này</div><div class="nl"><input id="e_new" placeholder="Tên nhãn mới"><button data-act="egrpnew">Thêm</button></div>'
  +'<div class="act"><button class="del" data-act="egrpdel">Xóa nhóm</button><button class="pri wide" data-act="egrpsave">Lưu</button></div></div>';$('#sheet').classList.add('open')}
-function openAdd(t,k){ED={t,k,kind:k};
+function openAdd(t,k,pg){ED={t,k,kind:k};
  $('#sheet').innerHTML='<div class="bk" data-act="close"></div><div class="pn t-'+t+'"><div class="hd"><span><b>Thêm '+(k==='g'?'nhóm':'nhãn')+' '+(t==='in'?'thu':'chi')+'</b><span class="tp">'+(t==='in'?'THU':'CHI')+'</span></span><button class="x" data-act="close" aria-label="Đóng">✕</button></div>'
  +'<label>Tên '+(k==='g'?'nhóm':'nhãn')+'<input id="a_name" placeholder="'+(k==='g'?'Ví dụ: Ăn uống':'Ví dụ: cà phê')+'"></label>'+pickerHTML('',k)+swatchHTML(k==='l')
- +(k==='l'?'<label>Thuộc nhóm<select id="a_grp">'+ngOptions(t,'')+'</select></label>':'')
+ +(k==='l'?'<label>Thuộc nhóm<select id="a_grp">'+ngOptions(t,pg||'')+'</select></label>':'')
  +'<div class="act"><button class="pri wide" data-act="addsave">Tạo</button></div></div>';$('#sheet').classList.add('open')}
 function openW(w){W=w;$('#sheet').innerHTML='<div class="bk" data-act="close"></div><div class="pn"><div class="hd"><b>'+(w.id?'Sửa ví':'Thêm ví')+'</b><button class="x" data-act="close" aria-label="Đóng">✕</button></div><label>Tên ví<input id="w_name" value="'+esc(w.name)+'" placeholder="Ví dụ: Ngân hàng"></label><label>Số dư ban đầu<input id="w_start" inputmode="numeric" value="'+(w.start?w.start.toLocaleString('vi-VN'):'')+'" placeholder="0"></label><div class="act">'+(w.id?'<button class="del" data-act="wdel">Xóa</button>':'')+'<button class="pri wide" data-act="wsave">Lưu</button></div></div>';$('#sheet').classList.add('open')}
 function openSettings(){const t=SETT,L=S.labels[t];
@@ -519,8 +534,8 @@ function openSettings(){const t=SETT,L=S.labels[t];
  const cnt=k=>S.groups[k].length+' nhóm · '+S.labels[k].length+' nhãn';
  $('#sheet').innerHTML='<div class="bk" data-act="close"></div><div class="pn"><div class="hd"><b>Cài đặt</b><button class="x" data-act="close" aria-label="Đóng">✕</button></div>'
  +'<div class="lb">Nhóm và nhãn</div><div class="sw"><button class="t-out'+(t==='out'?' on':'')+'" data-act="sett" data-v="out">Chi<small>'+cnt('out')+'</small></button><button class="t-in'+(t==='in'?' on':'')+'" data-act="sett" data-v="in">Thu<small>'+cnt('in')+'</small></button></div>'
- +'<div class="t-'+t+'">'+body+'<div class="act2"><button class="mk fill" data-act="addgroup" data-t="'+t+'">+ Nhóm</button><button class="mk fill" data-act="addlabel" data-t="'+t+'">+ Nhãn</button></div></div>'
- +'<div class="hint" style="margin-top:8px">Bấm vào nhãn hoặc nút Sửa cạnh nhóm để đổi tên, chuyển nhóm hoặc xóa.</div>'
+ +'<div class="t-'+t+'"><div class="act2 topact"><button class="mk fill" data-act="addgroup" data-t="'+t+'">+ Nhóm</button><button class="mk fill" data-act="addlabel" data-t="'+t+'">+ Nhãn</button></div>'
+ +'<div class="hint" style="margin:6px 0 0">Bấm vào nhãn hoặc nút Sửa cạnh nhóm để đổi tên, chuyển nhóm hoặc xóa.</div>'+body+'</div>'
  +'<div class="sec">Sao lưu và khôi phục</div><div class="hint">File .zip gồm toàn bộ khoản thu chi, nhãn, nhóm, ví, chi cố định và ảnh (cả ảnh bản lớn). Hiện có '+S.tx.length+' khoản, '+S.tx.filter(x=>x.imgId).length+' ảnh.</div>'
  +'<div class="act2"><button class="pri" data-act="mkbackup">Tạo bản sao lưu</button><button class="ghost" data-act="restorepick">Khôi phục từ file .zip</button></div><div id="bk_res"></div><input type="file" id="restorefile" accept=".zip,application/zip" hidden></div>';$('#sheet').classList.add('open')}
 
@@ -583,9 +598,10 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if
  else if(a==='pickcolor'){COLOR=el.dataset.v;document.querySelectorAll('#sws .sw1').forEach(b=>b.classList.toggle('on',b.dataset.v===COLOR))}
  else if(a==='fil'){const k=el.dataset.k,t=tab;let nf=k;if(k&&k===FIL[t]){nf=k[0]==='l'&&grpOf(t,k.slice(2))?'g:'+grpOf(t,k.slice(2)):''}FIL[t]=nf;
   const sc=[...document.querySelectorAll('.fr')].map(e=>e.scrollLeft),st=$('#app').scrollTop;render();document.querySelectorAll('.fr').forEach((e,i)=>e.scrollLeft=sc[i]||0);$('#app').scrollTop=st}
+ else if(a==='tabadd'){ICON='';COLOR='';ADDSRC='tab';openAdd(el.dataset.t,el.dataset.k)}
  else if(a==='mgr'){SETT=el.dataset.t;openSettings()}
- else if(a==='addgroup'){ICON='';COLOR='';openAdd(el.dataset.t,'g')}
- else if(a==='addlabel'){ICON='';COLOR='';openAdd(el.dataset.t,'l')}
+ else if(a==='addgroup'){ICON='';COLOR='';ADDSRC='';openAdd(el.dataset.t,'g')}
+ else if(a==='addlabel'){ICON='';COLOR='';ADDSRC='';openAdd(el.dataset.t,'l')}
  else if(a==='togglepick'){$('#ig').hidden=!$('#ig').hidden}
  else if(a==='pickicon'){ICON=el.dataset.v;const inp=$('#e_name')||$('#a_name')||$('#f_new'),nm=inp?inp.value:'',kd=ED?ED.kind:NK;
   $('#ic_cur').textContent=ICON||suggestIcon(nm)||(kd==='g'?'📁':'🏷️');const hh=$('#ic_hint');if(hh)hh.textContent=ICON?'Đã chọn':'Tự động theo tên';$('#ig').hidden=true}
@@ -593,7 +609,9 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if
   if(ED.k==='g'){if(S.groups[t].some(g=>strip(g)===strip(v))){toast('Đã có nhóm tên này');return}S.groups[t].push(v)}
   else{if(S.labels[t].some(l=>strip(l)===strip(v))){toast('Đã có nhãn tên này');return}S.labels[t].push(v);const g=$('#a_grp').value;if(g)S.parent[t][v]=g}
   if(ICON)S.icons[t][(ED.k==='g'?'g:':'l:')+v]=ICON;if(COLOR)S.colors[t][(ED.k==='g'?'g:':'l:')+v]=COLOR;
-  save();openSettings();render();toast('Đã thêm')}
+  save();
+  if(ADDSRC==='tab'){if(ED.k==='g'){ICON='';COLOR='';render();openAdd(t,'l',v);toast('Đã tạo nhóm '+v+'. Thêm nhãn con cho nhóm này, hoặc bấm ✕ để bỏ qua.');return}ADDSRC='';closeSheet();render();toast('Đã thêm');return}
+  openSettings();render();toast('Đã thêm')}
  else if(a==='egrpnew'){const t=ED.t,g=ED.v,v=$('#e_new').value.trim(),nm=$('#e_name').value;if(!v)return;
   if(S.labels[t].some(l=>strip(l)===strip(v))){toast('Đã có nhãn tên này');return}
   const chk=new Set([...document.querySelectorAll('#e_labs input:checked')].map(i=>i.dataset.v));chk.add(v);
